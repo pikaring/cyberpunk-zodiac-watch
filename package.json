@@ -1,0 +1,58 @@
+{
+  "name": "cyberpunk-zodiac-watch",
+  "author": "MakeAwesomeHappen",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Cyberpunk Zodiac",
+    "uuid": "cdadc2c5-cadd-4915-949a-0d0c22eea411",
+    "sdkVersion": "3",
+    "enableMultiJS": false,
+    "capabilities": [],
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "messageKeys": [],
+    "resources": {
+      "media": [
+        {
+          "type": "font",
+          "name": "FONT_ORBITRON_46",
+          "file": "fonts/OrbitronBold.ttf",
+          "characterRegex": "[0-9:]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_ORBITRON_22",
+          "file": "fonts/OrbitronBold.ttf",
+          "characterRegex": "[A-Z0-9. ]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_SAIRA_14",
+          "file": "fonts/SairaSemiCondensed-Medium.ttf",
+          "characterRegex": "[ -~]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_KANJI_26",
+          "file": "fonts/IPAGothic-zodiac.ttf",
+          "characterRegex": "[子丑寅卯辰巳午未申酉戌亥]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_SAIRA_12",
+          "file": "fonts/SairaSemiCondensed-Medium.ttf",
+          "characterRegex": "[ -~]"
+        }
+      ]
+    }
+  }
+}
