@@ -59,10 +59,76 @@
           "characterRegex": "[A-Z0-9 ]"
         },
         {
-          "type": "font",
-          "name": "FONT_KANJI_22",
-          "file": "fonts/NotoSansCJKjp-Bold-zodiac.ttf",
-          "characterRegex": "[子丑寅卯辰巳午未申酉戌亥]"
+          "type": "bitmap",
+          "name": "KANJI_00",
+          "file": "images/kanji_00.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_01",
+          "file": "images/kanji_01.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_02",
+          "file": "images/kanji_02.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_03",
+          "file": "images/kanji_03.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_04",
+          "file": "images/kanji_04.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_05",
+          "file": "images/kanji_05.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_06",
+          "file": "images/kanji_06.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_07",
+          "file": "images/kanji_07.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_08",
+          "file": "images/kanji_08.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_09",
+          "file": "images/kanji_09.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_10",
+          "file": "images/kanji_10.png",
+          "memoryFormat": "2BitPalette"
+        },
+        {
+          "type": "bitmap",
+          "name": "KANJI_11",
+          "file": "images/kanji_11.png",
+          "memoryFormat": "2BitPalette"
         }
       ]
     }

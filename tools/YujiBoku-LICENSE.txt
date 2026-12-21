@@ -1,0 +1,8 @@
+Yuji Boku
+Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The license is available with a FAQ at https://openfontlicense.org
+(also http://scripts.sil.org/OFL).
+
+The file in this folder is a subset with the 12 zodiac characters only.

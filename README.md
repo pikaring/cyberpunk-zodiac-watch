@@ -40,22 +40,25 @@ Pebble Round 2（gabbro、260×260 の丸型）用のサイバーパンク風ウ
 | 日付 | Orbitron Bold | 15px |
 | 電池残量、タイマーの残り時間 | Orbitron Bold | 11px |
 | ロゴ | Orbitron Bold | 9px |
-| 十二支の文字 | Noto Sans CJK JP Bold | 22px |
+| 十二支の文字 | Yuji Boku（画像） | 22px |
 
 - Orbitron は SIL Open Font License 1.1 です（`resources/fonts/OrbitronBold-LICENSE.txt`）。使う文字だけをリソースにしています。
 - ロゴ用の `OrbitronBold-logo.ttf` は、9px でも読めるように、「I」の左右に約0.5pxずつ余白を足したものです。余白がないと、「ID」がつながって「O」に見えます。
-- 十二支の文字は、Noto Sans CJK JP Bold から12文字だけを取り出したものです（`resources/fonts/NotoSansCJKjp-Bold-zodiac.ttf`）。ライセンスは SIL Open Font License 1.1 で、`resources/fonts/NotoSansCJK-LICENSE.txt` にあります。
+- 十二支の文字は、筆文字フォントの Yuji Boku から作った画像です。理由と作り方は次の節に書きました。
 
-## 十二支の文字の位置
+## 十二支の文字
 
-文字の中心を、画面の中心（130, 130）から半径90pxの円周上に置いています。文字を描く枠の左上ではなく、字形の中心で合わせています。
+Pebble のカスタムフォントは白と黒の2値で描かれるため、筆文字の払いや細い線がギザギザになります。そこで12文字を画像にして、濃さを3段階（透明、暗いティール (0,85,85)、ティール (0,170,170)）で表しています。いまの時辰の文字は、画像のパレットを白と明るい灰色に替えて描きます。
 
-字形の中心は、文字ごとに枠の中で少しずつ違います。そのため `src/c/zodiac.c` の `KANJI_ADJ` に、文字ごとの補正値（x, y のピクセル）を持たせています。エミュレータで測ると、12文字とも中心の誤差が1px以内です。フォントやサイズを変えたときは、`scripts/measure_kanji.py` で測り直し、`KANJI_ADJ` を更新してください。
+画像は `tools/make_kanji_images.py` で作ります。Yuji Boku（`tools/YujiBoku-zodiac.ttf`）で文字を4倍の大きさに描いて26×26pxに縮め、濃さを3段階に分けて `resources/images/kanji_00.png` から `kanji_11.png` に保存します。文字の大きさや濃さの境目を変えたときは、このスクリプトを実行し直してください（Pillow が必要です）。
 
 ```
-pebble screenshot --qemu localhost:<ポート> shot.png
-python3 scripts/measure_kanji.py shot.png
+python3 tools/make_kanji_images.py
 ```
+
+文字の位置は、画面の中心（130, 130）から半径90pxの円周上です。画像を作るときに字形の中心を画像の中心に合わせているので、時計側では画像の中心を円周上の点に置くだけです。文字ごとの補正値はいりません。
+
+Yuji Boku のライセンスは SIL Open Font License 1.1 です（`tools/YujiBoku-LICENSE.txt`）。
 
 ## ビルド
 

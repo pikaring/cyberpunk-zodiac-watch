@@ -26,17 +26,19 @@
 #define COL_GRAY    GColorDarkGray        // (85,85,85)   minute ticks
 
 // Zodiac characters sit on a circle of this radius around the screen centre (130, 130).
-// A glyph is placed by the centre of its outline, not by the top left of its text box.
-// Each character's outline sits a little differently inside its box, so the offsets below
-// (x, y in pixels, measured from emulator screenshots) put every glyph's centre on the
-// circle. Measure again with scripts/measure_kanji.py after changing the font or its size.
+// They are brush-style images (Yuji Boku, 3 levels: clear, dark teal, teal) made by
+// tools/make_kanji_images.py. Each image has the centre of its glyph's outline at the
+// centre of the image, so an image is drawn with its centre on the circle.
 #define ZODIAC_RADIUS 90
-#define KANJI_BOX 36
+#define KANJI_SIZE 26
 
 static Window *s_window;
 static Layer *s_dial_layer;
-static GFont s_font_time, s_font_date, s_font_small, s_font_tiny, s_font_kanji;
-// time: Orbitron Bold 42, date: 15, battery and timer: 11, logo: 9 (the "I" has extra side bearing so that it does not merge with its neighbours), zodiac: Noto Sans CJK Bold 22
+static GFont s_font_time, s_font_date, s_font_small, s_font_tiny;
+// time: Orbitron Bold 42, date: 15, battery and timer: 11, logo: 9 (the "I" has extra side bearing so that it does not merge with its neighbours)
+static GBitmap *s_kanji[12];
+// Palette of each image: as loaded (teal), and recoloured for the current zodiac hour (white).
+static GColor s_kanji_pal_dim[12][4], s_kanji_pal_lit[12][4];
 static int s_battery = 100;
 static bool s_charging = false;
 static bool s_blink = false;
@@ -62,13 +64,6 @@ static time_t s_pomo_target = 0;
 static int s_total_sec = 25 * 60;
 static int s_remaining_sec = 25 * 60;
 
-static const char *const ZODIAC[12] = {
-  "子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"
-};
-static const int8_t KANJI_ADJ[12][2] = {
-  {0, 3}, {1, 3}, {-2, 4}, {1, 4}, {1, 5}, {-1, 5},
-  {0, 5}, {-1, 5}, {-1, 4}, {0, 4}, {-1, 4}, {0, 3},
-};
 static const char *const WEEKDAY[7] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
 
 
@@ -169,7 +164,6 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
   const int cur_branch = ((t->tm_hour + 1) / 2) % 12;   // 23-01 = 0 (子), 01-03 = 1 (丑) ...
 
   const GColor DIM = COL_RING;
-  const GColor TEAL = COL_TEAL;
   const GColor PINK = COL_PINK;
 
   // 1) outer ring: frame + 60 minute ticks
@@ -204,14 +198,18 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
   }
 
   // 3) the 12 characters
+  graphics_context_set_compositing_mode(ctx, GCompOpSet);
   for (int i = 0; i < 12; i++) {
+    if (!s_kanji[i]) continue;
+    GColor *pal = gbitmap_get_palette(s_kanji[i]);
+    if (pal) {
+      memcpy(pal, i == cur_branch ? s_kanji_pal_lit[i] : s_kanji_pal_dim[i], sizeof(GColor) * 4);
+    }
     GPoint p = polar(c, TRIG_MAX_ANGLE * i / 12, ZODIAC_RADIUS);
-    graphics_context_set_text_color(ctx, i == cur_branch ? GColorWhite : TEAL);
-    graphics_draw_text(ctx, ZODIAC[i], s_font_kanji,
-                       GRect(p.x - KANJI_BOX / 2 + KANJI_ADJ[i][0], p.y - KANJI_BOX / 2 + KANJI_ADJ[i][1],
-                             KANJI_BOX, KANJI_BOX),
-                       GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+    graphics_draw_bitmap_in_rect(ctx, s_kanji[i],
+                                 GRect(p.x - KANJI_SIZE / 2, p.y - KANJI_SIZE / 2, KANJI_SIZE, KANJI_SIZE));
   }
+  graphics_context_set_compositing_mode(ctx, GCompOpAssign);
 
   // 4) battery
   char buf[24];
@@ -333,13 +331,37 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   layer_mark_dirty(s_dial_layer);
 }
 
+static void load_kanji(void) {
+  static const uint32_t ids[12] = {
+    RESOURCE_ID_KANJI_00, RESOURCE_ID_KANJI_01, RESOURCE_ID_KANJI_02, RESOURCE_ID_KANJI_03,
+    RESOURCE_ID_KANJI_04, RESOURCE_ID_KANJI_05, RESOURCE_ID_KANJI_06, RESOURCE_ID_KANJI_07,
+    RESOURCE_ID_KANJI_08, RESOURCE_ID_KANJI_09, RESOURCE_ID_KANJI_10, RESOURCE_ID_KANJI_11,
+  };
+  for (int i = 0; i < 12; i++) {
+    s_kanji[i] = gbitmap_create_with_resource(ids[i]);
+    GColor *pal = s_kanji[i] ? gbitmap_get_palette(s_kanji[i]) : NULL;
+    if (!pal) continue;
+    // The SDK may reorder the palette, so recolour by colour, not by index.
+    for (int j = 0; j < 4; j++) {
+      GColor col = pal[j];
+      s_kanji_pal_dim[i][j] = col;
+      if (gcolor_equal(col, COL_TEAL)) {
+        col = GColorWhite;
+      } else if (gcolor_equal(col, COL_RING)) {
+        col = GColorLightGray;
+      }
+      s_kanji_pal_lit[i][j] = col;
+    }
+  }
+}
+
 static void window_load(Window *window) {
   Layer *root = window_get_root_layer(window);
   s_font_time  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_42));
   s_font_date  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_15));
   s_font_small = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_11));
   s_font_tiny  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_9));
-  s_font_kanji = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_KANJI_22));
+  load_kanji();
 
   s_dial_layer = layer_create(layer_get_bounds(root));
   layer_set_update_proc(s_dial_layer, dial_update_proc);
@@ -352,7 +374,10 @@ static void window_unload(Window *window) {
   fonts_unload_custom_font(s_font_date);
   fonts_unload_custom_font(s_font_small);
   fonts_unload_custom_font(s_font_tiny);
-  fonts_unload_custom_font(s_font_kanji);
+  for (int i = 0; i < 12; i++) {
+    gbitmap_destroy(s_kanji[i]);
+    s_kanji[i] = NULL;
+  }
 }
 
 static void init(void) {
