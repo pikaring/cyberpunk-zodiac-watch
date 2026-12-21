@@ -61,7 +61,7 @@
         {
           "type": "font",
           "name": "FONT_KANJI_26",
-          "file": "fonts/NotoSansCJKjp-Bold-zodiac.otf",
+          "file": "fonts/NotoSansCJKjp-Bold-zodiac.ttf",
           "characterRegex": "[子丑寅卯辰巳午未申酉戌亥]"
         }
       ]

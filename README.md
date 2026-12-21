@@ -44,7 +44,7 @@ Pebble Round 2（gabbro、260×260 の丸型）用のサイバーパンク風ウ
 
 - Orbitron は SIL Open Font License 1.1 です（`resources/fonts/OrbitronBold-LICENSE.txt`）。使う文字だけをリソースにしています。
 - ロゴ用の `OrbitronBold-logo.ttf` は、9px でも読めるように、「I」の左右に約0.5pxずつ余白を足したものです。余白がないと、「ID」がつながって「O」に見えます。
-- 十二支の文字は、Noto Sans CJK JP Bold から12文字だけを取り出したものです（`resources/fonts/NotoSansCJKjp-Bold-zodiac.otf`）。ライセンスは SIL Open Font License 1.1 で、`resources/fonts/NotoSansCJK-LICENSE.txt` にあります。
+- 十二支の文字は、Noto Sans CJK JP Bold から12文字だけを取り出したものです（`resources/fonts/NotoSansCJKjp-Bold-zodiac.ttf`）。ライセンスは SIL Open Font License 1.1 で、`resources/fonts/NotoSansCJK-LICENSE.txt` にあります。
 
 ## 十二支の文字の位置
 
