@@ -14,7 +14,8 @@
 //   centre     : battery, time, date, tagline
 // ---------------------------------------------------------------------------
 
-#define TAGLINE "MIDNIGHT COURIER 2078"
+#define TAGLINE_1 "MIDNIGHT COURIER"
+#define TAGLINE_2 "2078"
 
 // Palette (all on the 64-colour palette)
 #define COL_RING    GColorMidnightGreen   // (0,85,85)    ring frame, inner arcs
@@ -30,12 +31,12 @@
 // (x, y in pixels, measured from emulator screenshots) put every glyph's centre on the
 // circle. Measure again with scripts/measure_kanji.py after changing the font or its size.
 #define ZODIAC_RADIUS 90
-#define KANJI_BOX 40
+#define KANJI_BOX 36
 
 static Window *s_window;
 static Layer *s_dial_layer;
 static GFont s_font_time, s_font_date, s_font_small, s_font_tiny, s_font_kanji;
-// time: Orbitron Bold 42, date: 15, battery and timer: 11, logo: 9 (the "I" has extra side bearing so that it does not merge with its neighbours), zodiac: Noto Sans CJK Bold 26
+// time: Orbitron Bold 42, date: 15, battery and timer: 11, logo: 9 (the "I" has extra side bearing so that it does not merge with its neighbours), zodiac: Noto Sans CJK Bold 22
 static int s_battery = 100;
 static bool s_charging = false;
 static bool s_blink = false;
@@ -65,8 +66,8 @@ static const char *const ZODIAC[12] = {
   "子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"
 };
 static const int8_t KANJI_ADJ[12][2] = {
-  {0, 2}, {0, 3}, {1, 4}, {1, 4}, {1, 4}, {-1, 4},
-  {0, 4}, {-1, 4}, {-1, 4}, {0, 3}, {-1, 4}, {0, 3},
+  {0, 3}, {1, 3}, {-2, 4}, {1, 4}, {1, 5}, {-1, 5},
+  {0, 5}, {-1, 5}, {-1, 4}, {0, 4}, {-1, 4}, {0, 3},
 };
 static const char *const WEEKDAY[7] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
 
@@ -220,9 +221,9 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
     snprintf(buf, sizeof(buf), "BAT %d%%", s_battery);
   }
   graphics_context_set_text_color(ctx, GColorLightGray);
-  graphics_draw_text(ctx, buf, s_font_small, GRect(c.x - 45, 46, 90, 16),
+  graphics_draw_text(ctx, buf, s_font_small, GRect(c.x - 45, 53, 90, 16),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
-  GRect bar = GRect(c.x - 30, 68, 60, 6);
+  GRect bar = GRect(c.x - 30, 72, 60, 6);
   graphics_context_set_stroke_color(ctx, GColorDarkGray);
   graphics_context_set_stroke_width(ctx, 1);
   graphics_draw_rect(ctx, bar);
@@ -234,12 +235,12 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
   // 5) time, magenta line, date, tagline
   strftime(buf, sizeof(buf), clock_is_24h_style() ? "%H:%M" : "%I:%M", t);
   graphics_context_set_text_color(ctx, GColorWhite);
-  graphics_draw_text(ctx, buf, s_font_time, GRect(0, 81, b.size.w, 56),
+  graphics_draw_text(ctx, buf, s_font_time, GRect(0, 85, b.size.w, 56),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 
   graphics_context_set_stroke_color(ctx, PINK);
   graphics_context_set_stroke_width(ctx, 3);
-  graphics_draw_line(ctx, GPoint(c.x - 52, 140), GPoint(c.x + 52, 140));
+  graphics_draw_line(ctx, GPoint(c.x - 52, 141), GPoint(c.x + 52, 141));
 
   snprintf(buf, sizeof(buf), "%s %d.%02d", WEEKDAY[t->tm_wday], t->tm_mon + 1, t->tm_mday);
   graphics_context_set_text_color(ctx, COL_CYAN);
@@ -247,8 +248,12 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 
   if (s_mode == MODE_TIME) {
+    // Logo on two lines, so that it stays clear of 申 and 辰 on either side
     graphics_context_set_text_color(ctx, COL_AMBER);
-    snprintf(buf, sizeof(buf), "%s", TAGLINE);
+    graphics_draw_text(ctx, TAGLINE_1, s_font_tiny, GRect(0, 172, b.size.w, 12),
+                       GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+    graphics_draw_text(ctx, TAGLINE_2, s_font_tiny, GRect(0, 183, b.size.w, 12),
+                       GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   } else {
     static const char *const LABEL[3] = {"WORK", "REST", "SLEEP"};
     int h = s_remaining_sec / 3600, m = (s_remaining_sec % 3600) / 60, sec = s_remaining_sec % 60;
@@ -258,10 +263,9 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
       snprintf(buf, sizeof(buf), "%s %02d:%02d", LABEL[s_phase], m, sec);
     }
     graphics_context_set_text_color(ctx, phase_color());
+    graphics_draw_text(ctx, buf, s_font_small, GRect(0, 174, b.size.w, 16),
+                       GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   }
-  graphics_draw_text(ctx, buf, s_mode == MODE_TIME ? s_font_tiny : s_font_small,
-                     GRect(0, 174, b.size.w, 16),
-                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 }
 
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
@@ -335,7 +339,7 @@ static void window_load(Window *window) {
   s_font_date  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_15));
   s_font_small = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_11));
   s_font_tiny  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_9));
-  s_font_kanji = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_KANJI_26));
+  s_font_kanji = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_KANJI_22));
 
   s_dial_layer = layer_create(layer_get_bounds(root));
   layer_set_update_proc(s_dial_layer, dial_update_proc);
