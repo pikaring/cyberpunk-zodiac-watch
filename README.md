@@ -61,6 +61,12 @@ python3 tools/make_kanji_images.py
 
 Yuji Boku のライセンスは SIL Open Font License 1.1 です（`tools/YujiBoku-LICENSE.txt`）。
 
+## インストール
+
+ビルド済みの pbw を `pbw/` に置いています。スマホで開くと Pebble アプリに入れられます。ストアに上げるのもこのファイルです。
+
+- `pbw/cyberpunk-zodiac-watch-1.1.0.pbw`
+
 ## ビルド
 
 gabbro に対応した SDK（4.33 以降。4.44 で確認）が必要です。
