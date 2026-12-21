@@ -36,33 +36,33 @@
       "media": [
         {
           "type": "font",
-          "name": "FONT_ORBITRON_46",
+          "name": "FONT_ORBITRON_42",
           "file": "fonts/OrbitronBold.ttf",
           "characterRegex": "[0-9:]"
         },
         {
           "type": "font",
-          "name": "FONT_ORBITRON_22",
+          "name": "FONT_ORBITRON_15",
           "file": "fonts/OrbitronBold.ttf",
           "characterRegex": "[A-Z0-9. ]"
         },
         {
           "type": "font",
-          "name": "FONT_SAIRA_14",
-          "file": "fonts/SairaSemiCondensed-Medium.ttf",
-          "characterRegex": "[ -~]"
+          "name": "FONT_ORBITRON_11",
+          "file": "fonts/OrbitronBold.ttf",
+          "characterRegex": "[A-Z0-9%: ]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_ORBITRON_9",
+          "file": "fonts/OrbitronBold-logo.ttf",
+          "characterRegex": "[A-Z0-9 ]"
         },
         {
           "type": "font",
           "name": "FONT_KANJI_26",
-          "file": "fonts/IPAGothic-zodiac.ttf",
+          "file": "fonts/NotoSansCJKjp-Bold-zodiac.otf",
           "characterRegex": "[子丑寅卯辰巳午未申酉戌亥]"
-        },
-        {
-          "type": "font",
-          "name": "FONT_SAIRA_12",
-          "file": "fonts/SairaSemiCondensed-Medium.ttf",
-          "characterRegex": "[ -~]"
         }
       ]
     }

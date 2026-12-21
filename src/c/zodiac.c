@@ -16,9 +16,26 @@
 
 #define TAGLINE "MIDNIGHT COURIER 2078"
 
+// Palette (all on the 64-colour palette)
+#define COL_RING    GColorMidnightGreen   // (0,85,85)    ring frame, inner arcs
+#define COL_TEAL    GColorTiffanyBlue     // (0,170,170)  zodiac characters, hour ticks
+#define COL_PINK    GColorShockingPink    // (255,0,170)  current-hour arc, rule, low battery
+#define COL_CYAN    GColorCyan            // (0,255,255)  date, lit ticks
+#define COL_AMBER   GColorChromeYellow    // (255,170,0)  logo, battery 16-30%
+#define COL_GRAY    GColorDarkGray        // (85,85,85)   minute ticks
+
+// Zodiac characters sit on a circle of this radius around the screen centre (130, 130).
+// A glyph is placed by the centre of its outline, not by the top left of its text box.
+// Each character's outline sits a little differently inside its box, so the offsets below
+// (x, y in pixels, measured from emulator screenshots) put every glyph's centre on the
+// circle. Measure again with scripts/measure_kanji.py after changing the font or its size.
+#define ZODIAC_RADIUS 90
+#define KANJI_BOX 40
+
 static Window *s_window;
 static Layer *s_dial_layer;
 static GFont s_font_time, s_font_date, s_font_small, s_font_tiny, s_font_kanji;
+// time: Orbitron Bold 42, date: 15, battery and timer: 11, logo: 9 (the "I" has extra side bearing so that it does not merge with its neighbours), zodiac: Noto Sans CJK Bold 26
 static int s_battery = 100;
 static bool s_charging = false;
 static bool s_blink = false;
@@ -46,6 +63,10 @@ static int s_remaining_sec = 25 * 60;
 
 static const char *const ZODIAC[12] = {
   "子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"
+};
+static const int8_t KANJI_ADJ[12][2] = {
+  {0, 2}, {0, 3}, {1, 4}, {1, 4}, {1, 4}, {-1, 4},
+  {0, 4}, {-1, 4}, {-1, 4}, {0, 3}, {-1, 4}, {0, 3},
 };
 static const char *const WEEKDAY[7] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
 
@@ -146,9 +167,9 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
   }
   const int cur_branch = ((t->tm_hour + 1) / 2) % 12;   // 23-01 = 0 (子), 01-03 = 1 (丑) ...
 
-  const GColor DIM = GColorMidnightGreen;
-  const GColor TEAL = GColorTiffanyBlue;
-  const GColor PINK = GColorShockingPink;
+  const GColor DIM = COL_RING;
+  const GColor TEAL = COL_TEAL;
+  const GColor PINK = COL_PINK;
 
   // 1) outer ring: frame + 60 minute ticks
   graphics_context_set_stroke_color(ctx, DIM);
@@ -167,7 +188,7 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
     }
     bool lit = m < ring_pos;
     graphics_context_set_stroke_width(ctx, (major || lit) ? 2 : 1);
-    graphics_context_set_stroke_color(ctx, lit ? lit_color : DIM);
+    graphics_context_set_stroke_color(ctx, lit ? lit_color : (major ? COL_TEAL : COL_GRAY));
     graphics_draw_line(ctx, polar(c, ang, r_in), polar(c, ang, r_out));
   }
 
@@ -175,7 +196,7 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
   GRect inner = grect_crop(b, radius - 103);
   for (int i = 0; i < 12; i++) {
     int32_t mid = TRIG_MAX_ANGLE * i / 12;
-    int32_t half = DEG_TO_TRIGANGLE(i == cur_branch ? 15 : 11);
+    int32_t half = DEG_TO_TRIGANGLE(i == cur_branch ? 13 : 11);
     graphics_context_set_stroke_width(ctx, i == cur_branch ? 5 : 2);
     graphics_context_set_stroke_color(ctx, i == cur_branch ? PINK : DIM);
     graphics_draw_arc(ctx, inner, GOvalScaleModeFitCircle, mid - half, mid + half);
@@ -183,9 +204,11 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
 
   // 3) the 12 characters
   for (int i = 0; i < 12; i++) {
-    GPoint p = polar(c, TRIG_MAX_ANGLE * i / 12, 88);
+    GPoint p = polar(c, TRIG_MAX_ANGLE * i / 12, ZODIAC_RADIUS);
     graphics_context_set_text_color(ctx, i == cur_branch ? GColorWhite : TEAL);
-    graphics_draw_text(ctx, ZODIAC[i], s_font_kanji, GRect(p.x - 18, p.y - 21, 36, 34),
+    graphics_draw_text(ctx, ZODIAC[i], s_font_kanji,
+                       GRect(p.x - KANJI_BOX / 2 + KANJI_ADJ[i][0], p.y - KANJI_BOX / 2 + KANJI_ADJ[i][1],
+                             KANJI_BOX, KANJI_BOX),
                        GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   }
 
@@ -197,13 +220,13 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
     snprintf(buf, sizeof(buf), "BAT %d%%", s_battery);
   }
   graphics_context_set_text_color(ctx, GColorLightGray);
-  graphics_draw_text(ctx, buf, s_font_small, GRect(c.x - 45, 46, 90, 18),
+  graphics_draw_text(ctx, buf, s_font_small, GRect(c.x - 45, 46, 90, 16),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   GRect bar = GRect(c.x - 30, 68, 60, 6);
   graphics_context_set_stroke_color(ctx, GColorDarkGray);
   graphics_context_set_stroke_width(ctx, 1);
   graphics_draw_rect(ctx, bar);
-  graphics_context_set_fill_color(ctx, s_battery <= 20 ? GColorChromeYellow : GColorCyan);
+  graphics_context_set_fill_color(ctx, s_battery >= 31 ? COL_TEAL : (s_battery >= 16 ? COL_AMBER : COL_PINK));
   graphics_fill_rect(ctx, GRect(bar.origin.x + 1, bar.origin.y + 1,
                                 (bar.size.w - 2) * s_battery / 100, bar.size.h - 2),
                      0, GCornerNone);
@@ -211,7 +234,7 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
   // 5) time, magenta line, date, tagline
   strftime(buf, sizeof(buf), clock_is_24h_style() ? "%H:%M" : "%I:%M", t);
   graphics_context_set_text_color(ctx, GColorWhite);
-  graphics_draw_text(ctx, buf, s_font_time, GRect(0, 78, b.size.w, 56),
+  graphics_draw_text(ctx, buf, s_font_time, GRect(0, 81, b.size.w, 56),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 
   graphics_context_set_stroke_color(ctx, PINK);
@@ -219,25 +242,25 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
   graphics_draw_line(ctx, GPoint(c.x - 52, 140), GPoint(c.x + 52, 140));
 
   snprintf(buf, sizeof(buf), "%s %d.%02d", WEEKDAY[t->tm_wday], t->tm_mon + 1, t->tm_mday);
-  graphics_context_set_text_color(ctx, GColorCyan);
+  graphics_context_set_text_color(ctx, COL_CYAN);
   graphics_draw_text(ctx, buf, s_font_date, GRect(0, 143, b.size.w, 28),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 
   if (s_mode == MODE_TIME) {
-    graphics_context_set_text_color(ctx, GColorChromeYellow);
+    graphics_context_set_text_color(ctx, COL_AMBER);
     snprintf(buf, sizeof(buf), "%s", TAGLINE);
   } else {
     static const char *const LABEL[3] = {"WORK", "REST", "SLEEP"};
     int h = s_remaining_sec / 3600, m = (s_remaining_sec % 3600) / 60, sec = s_remaining_sec % 60;
     if (h > 0) {
-      snprintf(buf, sizeof(buf), "%s %dh%02dm", LABEL[s_phase], h, m);
+      snprintf(buf, sizeof(buf), "%s %dH%02dM", LABEL[s_phase], h, m);
     } else {
       snprintf(buf, sizeof(buf), "%s %02d:%02d", LABEL[s_phase], m, sec);
     }
     graphics_context_set_text_color(ctx, phase_color());
   }
   graphics_draw_text(ctx, buf, s_mode == MODE_TIME ? s_font_tiny : s_font_small,
-                     GRect(0, s_mode == MODE_TIME ? 177 : 174, b.size.w, 18),
+                     GRect(0, 174, b.size.w, 16),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 }
 
@@ -308,10 +331,10 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
 
 static void window_load(Window *window) {
   Layer *root = window_get_root_layer(window);
-  s_font_time  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_46));
-  s_font_date  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_22));
-  s_font_small = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_SAIRA_14));
-  s_font_tiny  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_SAIRA_12));
+  s_font_time  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_42));
+  s_font_date  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_15));
+  s_font_small = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_11));
+  s_font_tiny  = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_ORBITRON_9));
   s_font_kanji = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_KANJI_26));
 
   s_dial_layer = layer_create(layer_get_bounds(root));

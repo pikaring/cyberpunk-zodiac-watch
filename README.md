@@ -24,9 +24,9 @@ Pebble Round 2（gabbro、260×260 の丸型）用のサイバーパンク風ウ
 
 ![3つのモード](docs/modes.png)
 
-左から、時間、ポモドーロ（残り45秒）、1日のタイムライン（残り14分）です。
+左から、時間、ポモドーロ（残り1分9秒）、1日のタイムライン（作業の残り8分）、1日のタイムライン（睡眠中、残り21時間8分）です。
 
-- 休憩は紫、睡眠は青で、目盛りと文字の色が変わります。
+- 休憩は紫、睡眠は青で、点灯した目盛りと、中央下の文字の色が変わります。
 - ポモドーロでは、設定を保存した時刻から数え始めます。区間が切り替わるときに、時計が長く振動します。
 - 1日のタイムラインは、起床、始業、昼休み開始、昼休み終了、終業、就寝の6つの時刻で決まります。
 
@@ -34,8 +34,28 @@ Pebble Round 2（gabbro、260×260 の丸型）用のサイバーパンク風ウ
 
 ## フォント
 
-- 時刻と日付は Orbitron、英文と電池残量は Saira Semi Condensed です。どちらも SIL Open Font License です。
-- 十二支の文字は IPAゴシックから、この12文字だけを取り出したものです（`resources/fonts/IPAGothic-zodiac.ttf`）。ライセンスは `resources/fonts/IPAGothic-LICENSE.txt` にあります。
+| 用途 | フォント | サイズ |
+|---|---|---|
+| 時刻 | Orbitron Bold | 42px |
+| 日付 | Orbitron Bold | 15px |
+| 電池残量、タイマーの残り時間 | Orbitron Bold | 11px |
+| ロゴ | Orbitron Bold | 9px |
+| 十二支の文字 | Noto Sans CJK JP Bold | 26px |
+
+- Orbitron は SIL Open Font License 1.1 です（`resources/fonts/OrbitronBold-LICENSE.txt`）。使う文字だけをリソースにしています。
+- ロゴ用の `OrbitronBold-logo.ttf` は、9px でも読めるように、「I」の左右に約0.5pxずつ余白を足したものです。余白がないと、「ID」がつながって「O」に見えます。
+- 十二支の文字は、Noto Sans CJK JP Bold から12文字だけを取り出したものです（`resources/fonts/NotoSansCJKjp-Bold-zodiac.otf`）。ライセンスは SIL Open Font License 1.1 で、`resources/fonts/NotoSansCJK-LICENSE.txt` にあります。
+
+## 十二支の文字の位置
+
+文字の中心を、画面の中心（130, 130）から半径90pxの円周上に置いています。文字を描く枠の左上ではなく、字形の中心で合わせています。
+
+字形の中心は、文字ごとに枠の中で少しずつ違います。そのため `src/c/zodiac.c` の `KANJI_ADJ` に、文字ごとの補正値（x, y のピクセル）を持たせています。エミュレータで測ると、12文字とも中心の誤差が1px以内です。フォントやサイズを変えたときは、`scripts/measure_kanji.py` で測り直し、`KANJI_ADJ` を更新してください。
+
+```
+pebble screenshot --qemu localhost:<ポート> shot.png
+python3 scripts/measure_kanji.py shot.png
+```
 
 ## ビルド
 

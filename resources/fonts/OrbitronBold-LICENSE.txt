@@ -1,0 +1,9 @@
+Orbitron
+Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron),
+with Reserved Font Name "Orbitron".
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The license is available with a FAQ at https://openfontlicense.org
+(also http://scripts.sil.org/OFL).
+
+Source: https://fonts.google.com/specimen/Orbitron
