@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cyberpunk Zodiac 設定</title>
+<title>Cyberpunk Zodiac settings</title>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #05080c; color: #cfe; margin: 0; padding: 16px; }
   h1 { font-size: 18px; text-align: center; color: #0ff; letter-spacing: 1px; margin: 4px 0 16px; }
@@ -16,46 +16,58 @@
   button { width: 100%; padding: 14px; font-size: 17px; font-weight: bold; color: #000; background: #f0a; border: none; border-radius: 8px; margin-top: 4px; }
   button:active { background: #c08; }
   .hidden { display: none; }
+  .ja { display: block; font-size: 11px; color: #599; margin-top: 2px; }
+  label .ja { display: inline; margin-left: 6px; }
+  .ja-btn { font-size: 12px; font-weight: normal; margin-left: 6px; }
 </style>
 </head>
 <body>
 <h1>CYBERPUNK ZODIAC</h1>
 
 <div class="card">
-  <label for="mode">外周に出すもの</label>
+  <label for="mode">Outer ring <span class="ja">外周に出すもの</span></label>
   <select id="mode">
-    <option value="0">時間（1時間の分の進み）</option>
-    <option value="1">ポモドーロタイマー</option>
-    <option value="2">1日のタイムライン</option>
+    <option value="0">Time: minutes of the hour（時間）</option>
+    <option value="1">Pomodoro timer（ポモドーロタイマー）</option>
+    <option value="2">Daily timeline（1日のタイムライン）</option>
   </select>
-  <p class="note">タイマーのときは、下の中央に残り時間を出します。</p>
+  <p class="note">In timer modes, the time left is shown at the bottom.<span class="ja">タイマーのときは、下の中央に残り時間を出します。</span></p>
+</div>
+
+<div class="card">
+  <label for="zodiac">Zodiac signs <span class="ja">十二支の進み方</span></label>
+  <select id="zodiac">
+    <option value="0">Like a 12-hour dial: 0:00 and 12:00 = 子（時計の文字盤に合わせる）</option>
+    <option value="1">Traditional two-hour periods: 23:00–1:00 = 子, 11:00–13:00 = 午（昔の時刻に合わせる）</option>
+  </select>
+  <p class="note">Which sign lights up. The default is "Like a 12-hour dial".<span class="ja">光る文字の決め方です。最初は「時計の文字盤に合わせる」です。</span></p>
 </div>
 
 <div class="card hidden" id="sec1">
   <div class="row">
-    <div><label for="work">作業（分）</label><input type="number" id="work" min="1" max="180" value="25"></div>
-    <div><label for="rest">休憩（分）</label><input type="number" id="rest" min="1" max="60" value="5"></div>
+    <div><label for="work">Work (min) <span class="ja">作業（分）</span></label><input type="number" id="work" min="1" max="180" value="25"></div>
+    <div><label for="rest">Break (min) <span class="ja">休憩（分）</span></label><input type="number" id="rest" min="1" max="60" value="5"></div>
   </div>
-  <p class="note">設定を保存した時刻から、作業と休憩を繰り返します。</p>
+  <p class="note">Work and break repeat from the moment you save.<span class="ja">設定を保存した時刻から、作業と休憩を繰り返します。</span></p>
 </div>
 
 <div class="card hidden" id="sec2">
   <div class="row">
-    <div><label for="wake">起床</label><input type="time" id="wake" value="06:00"></div>
-    <div><label for="start">始業</label><input type="time" id="start" value="08:45"></div>
+    <div><label for="wake">Wake up <span class="ja">起床</span></label><input type="time" id="wake" value="06:00"></div>
+    <div><label for="start">Work starts <span class="ja">始業</span></label><input type="time" id="start" value="08:45"></div>
   </div>
   <div class="row">
-    <div><label for="lunch_start">昼休み開始</label><input type="time" id="lunch_start" value="12:00"></div>
-    <div><label for="lunch_end">昼休み終了</label><input type="time" id="lunch_end" value="13:00"></div>
+    <div><label for="lunch_start">Lunch starts <span class="ja">昼休み開始</span></label><input type="time" id="lunch_start" value="12:00"></div>
+    <div><label for="lunch_end">Lunch ends <span class="ja">昼休み終了</span></label><input type="time" id="lunch_end" value="13:00"></div>
   </div>
   <div class="row">
-    <div><label for="end">終業</label><input type="time" id="end" value="17:15"></div>
-    <div><label for="sleep">就寝</label><input type="time" id="sleep" value="23:30"></div>
+    <div><label for="end">Work ends <span class="ja">終業</span></label><input type="time" id="end" value="17:15"></div>
+    <div><label for="sleep">Bedtime <span class="ja">就寝</span></label><input type="time" id="sleep" value="23:30"></div>
   </div>
-  <p class="note">外周は、いまの区間（作業、休憩、睡眠）の進み具合を表します。</p>
+  <p class="note">The ring shows the progress of the current part of the day: work, break or sleep.<span class="ja">外周は、いまの区間（作業、休憩、睡眠）の進み具合を表します。</span></p>
 </div>
 
-<button id="save">保存</button>
+<button id="save">Save <span class="ja-btn">保存</span></button>
 
 <script>
   var params = {};
@@ -78,6 +90,7 @@
 
   // Fill the form with the stored settings
   if (params.mode) $('mode').value = params.mode;
+  if (params.zodiac) $('zodiac').value = params.zodiac;
   if (params.work_sec) $('work').value = Math.round(params.work_sec / 60);
   if (params.rest_sec) $('rest').value = Math.round(params.rest_sec / 60);
   ['wake', 'start', 'lunch_start', 'lunch_end', 'end', 'sleep'].forEach(function(k) {
@@ -96,6 +109,7 @@
   $('save').addEventListener('click', function() {
     var cfg = {
       mode: parseInt($('mode').value, 10),
+      zodiac: parseInt($('zodiac').value, 10),
       work_sec: Math.max(1, parseInt($('work').value, 10) || 25) * 60,
       rest_sec: Math.max(1, parseInt($('rest').value, 10) || 5) * 60,
       wake: toMin($('wake').value),

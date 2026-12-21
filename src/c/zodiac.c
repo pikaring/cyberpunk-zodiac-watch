@@ -48,6 +48,8 @@ enum { MODE_TIME = 0, MODE_POMODORO, MODE_DAY };
 typedef enum { PHASE_WORK, PHASE_REST, PHASE_SLEEP } Phase;
 
 static int s_mode = MODE_TIME;
+enum { ZODIAC_CLOCK = 0, ZODIAC_TRADITIONAL };
+static int s_zodiac = ZODIAC_CLOCK;
 static int s_pomo_work_sec = 25 * 60;
 static int s_pomo_rest_sec = 5 * 60;
 // DAY timeline, minutes from midnight
@@ -161,7 +163,9 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
     ring_pos = elapsed >= s_total_sec ? 60 : elapsed * 60 / s_total_sec;
     lit_color = phase_color();
   }
-  const int cur_branch = ((t->tm_hour + 1) / 2) % 12;   // 23-01 = 0 (子), 01-03 = 1 (丑) ...
+  // ZODIAC_CLOCK: the sign under the hour hand of a 12-hour dial (0 and 12 = 子, 1 and 13 = 丑 ...).
+  // ZODIAC_TRADITIONAL: the old two-hour periods (23-01 = 子, 11-13 = 午 ...).
+  const int cur_branch = s_zodiac == ZODIAC_TRADITIONAL ? ((t->tm_hour + 1) / 2) % 12 : t->tm_hour % 12;
 
   const GColor DIM = COL_RING;
   const GColor PINK = COL_PINK;
@@ -291,7 +295,9 @@ static void load_settings(void) {
   if (persist_exists(MESSAGE_KEY_KEY_TIME_LUNCH_END))   s_lunch_end_m = persist_read_int(MESSAGE_KEY_KEY_TIME_LUNCH_END);
   if (persist_exists(MESSAGE_KEY_KEY_TIME_END))         s_work_end_m = persist_read_int(MESSAGE_KEY_KEY_TIME_END);
   if (persist_exists(MESSAGE_KEY_KEY_TIME_SLEEP))       s_sleep_m = persist_read_int(MESSAGE_KEY_KEY_TIME_SLEEP);
+  if (persist_exists(MESSAGE_KEY_KEY_ZODIAC))           s_zodiac = persist_read_int(MESSAGE_KEY_KEY_ZODIAC);
   if (s_mode < MODE_TIME || s_mode > MODE_DAY) s_mode = MODE_TIME;
+  if (s_zodiac != ZODIAC_TRADITIONAL) s_zodiac = ZODIAC_CLOCK;
   if (s_pomo_work_sec < 60) s_pomo_work_sec = 25 * 60;
   if (s_pomo_rest_sec < 60) s_pomo_rest_sec = 5 * 60;
 }
@@ -306,6 +312,7 @@ static void save_settings(void) {
   persist_write_int(MESSAGE_KEY_KEY_TIME_LUNCH_END, s_lunch_end_m);
   persist_write_int(MESSAGE_KEY_KEY_TIME_END, s_work_end_m);
   persist_write_int(MESSAGE_KEY_KEY_TIME_SLEEP, s_sleep_m);
+  persist_write_int(MESSAGE_KEY_KEY_ZODIAC, s_zodiac);
 }
 
 static void inbox_received(DictionaryIterator *iter, void *context) {
@@ -319,7 +326,9 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   if ((t = dict_find(iter, MESSAGE_KEY_KEY_TIME_LUNCH_END)))   s_lunch_end_m = t->value->int32;
   if ((t = dict_find(iter, MESSAGE_KEY_KEY_TIME_END)))         s_work_end_m = t->value->int32;
   if ((t = dict_find(iter, MESSAGE_KEY_KEY_TIME_SLEEP)))       s_sleep_m = t->value->int32;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_ZODIAC)))           s_zodiac = t->value->int32;
   if (s_mode < MODE_TIME || s_mode > MODE_DAY) s_mode = MODE_TIME;
+  if (s_zodiac != ZODIAC_TRADITIONAL) s_zodiac = ZODIAC_CLOCK;
   if (s_pomo_work_sec < 60) s_pomo_work_sec = 25 * 60;
   if (s_pomo_rest_sec < 60) s_pomo_rest_sec = 5 * 60;
   save_settings();

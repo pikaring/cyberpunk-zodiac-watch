@@ -30,7 +30,8 @@
       "KEY_TIME_LUNCH_START",
       "KEY_TIME_LUNCH_END",
       "KEY_TIME_END",
-      "KEY_TIME_SLEEP"
+      "KEY_TIME_SLEEP",
+      "KEY_ZODIAC"
     ],
     "resources": {
       "media": [

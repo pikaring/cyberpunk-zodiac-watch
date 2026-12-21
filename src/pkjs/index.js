@@ -1,5 +1,5 @@
 // Settings page (GitHub Pages: docs/config.html). It returns JSON like
-// {"mode":0,"work_sec":1500,"rest_sec":300,"wake":360,"start":525,"lunch_start":720,
+// {"mode":0,"zodiac":0,"work_sec":1500,"rest_sec":300,"wake":360,"start":525,"lunch_start":720,
 //  "lunch_end":780,"end":1035,"sleep":1410}; times are minutes from midnight.
 var CONFIG_URL = 'https://pikaring.github.io/cyberpunk-zodiac-watch/config.html';
 
@@ -36,7 +36,7 @@ Pebble.addEventListener('webviewclosed', function(e) {
   localStorage.setItem('config', JSON.stringify(cfg));
 
   var mode = parseInt(cfg.mode, 10) || 0;
-  var dict = { 'KEY_MODE': mode };
+  var dict = { 'KEY_MODE': mode, 'KEY_ZODIAC': parseInt(cfg.zodiac, 10) === 1 ? 1 : 0 };
   if (mode === 1) {
     dict['KEY_WORK_SEC'] = parseInt(cfg.work_sec, 10);
     dict['KEY_REST_SEC'] = parseInt(cfg.rest_sec, 10);
