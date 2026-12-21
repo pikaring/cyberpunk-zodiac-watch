@@ -11,15 +11,27 @@
     "displayName": "Cyberpunk Zodiac",
     "uuid": "cdadc2c5-cadd-4915-949a-0d0c22eea411",
     "sdkVersion": "3",
-    "enableMultiJS": false,
-    "capabilities": [],
+    "enableMultiJS": true,
+    "capabilities": [
+      "configurable"
+    ],
     "targetPlatforms": [
       "gabbro"
     ],
     "watchapp": {
       "watchface": true
     },
-    "messageKeys": [],
+    "messageKeys": [
+      "KEY_MODE",
+      "KEY_WORK_SEC",
+      "KEY_REST_SEC",
+      "KEY_TIME_WAKE",
+      "KEY_TIME_START",
+      "KEY_TIME_LUNCH_START",
+      "KEY_TIME_LUNCH_END",
+      "KEY_TIME_END",
+      "KEY_TIME_SLEEP"
+    ],
     "resources": {
       "media": [
         {

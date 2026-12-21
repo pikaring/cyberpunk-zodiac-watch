@@ -3,9 +3,12 @@
 // ---------------------------------------------------------------------------
 // Cyberpunk Zodiac - Pebble Round 2 (gabbro, 260x260)
 //
-//   outer ring : 60 ticks = the minutes of the current hour. The ticks that have
-//                passed light up in cyan, like a timer filling up; the current
-//                minute blinks in magenta once a second
+//   outer ring : 60 ticks that fill up in cyan. Which clock they follow is a setting:
+//                  TIME     the minutes of the current hour (default)
+//                  POMODORO work / rest timer; the ring fills as the phase runs
+//                  DAY      timeline wake -> work -> lunch -> work -> rest -> sleep;
+//                           the ring fills as the current phase runs
+//                The next tick blinks in magenta once a second
 //   inner ring : 12 arcs with the 12 zodiac hours (子 = 23:00-01:00, 丑 = 01:00-03:00 ...).
 //                The current one is a thick magenta arc with a white character
 //   centre     : battery, time, date, tagline
@@ -20,10 +23,102 @@ static int s_battery = 100;
 static bool s_charging = false;
 static bool s_blink = false;
 
+// --- settings (from the config page) ---
+enum { MODE_TIME = 0, MODE_POMODORO, MODE_DAY };
+typedef enum { PHASE_WORK, PHASE_REST, PHASE_SLEEP } Phase;
+
+static int s_mode = MODE_TIME;
+static int s_pomo_work_sec = 25 * 60;
+static int s_pomo_rest_sec = 5 * 60;
+// DAY timeline, minutes from midnight
+static int s_wake_m = 6 * 60;
+static int s_work_start_m = 8 * 60 + 45;
+static int s_lunch_start_m = 12 * 60;
+static int s_lunch_end_m = 13 * 60;
+static int s_work_end_m = 17 * 60 + 15;
+static int s_sleep_m = 23 * 60 + 30;
+
+// --- timer state (POMODORO / DAY) ---
+static Phase s_phase = PHASE_WORK;
+static time_t s_pomo_target = 0;
+static int s_total_sec = 25 * 60;
+static int s_remaining_sec = 25 * 60;
+
 static const char *const ZODIAC[12] = {
   "子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"
 };
 static const char *const WEEKDAY[7] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+
+
+// --- timer logic -----------------------------------------------------------------
+
+static void restart_pomodoro(void) {
+  s_phase = PHASE_WORK;
+  s_total_sec = s_pomo_work_sec;
+  s_remaining_sec = s_pomo_work_sec;
+  s_pomo_target = time(NULL) + s_pomo_work_sec;
+}
+
+// Returns true when the phase changed
+static bool evaluate_pomodoro(void) {
+  time_t now = time(NULL);
+  int remaining = (int)(s_pomo_target - now);
+  if (remaining > 0) {
+    s_remaining_sec = remaining;
+    return false;
+  }
+  if (s_phase == PHASE_WORK) {
+    s_phase = PHASE_REST;
+    s_total_sec = s_pomo_rest_sec;
+  } else {
+    s_phase = PHASE_WORK;
+    s_total_sec = s_pomo_work_sec;
+  }
+  s_pomo_target = now + s_total_sec;
+  s_remaining_sec = s_total_sec;
+  return true;
+}
+
+// The wake-up time is minute 0 of a 1440-minute day. Returns true when the phase changed.
+static bool evaluate_day(struct tm *t) {
+  Phase before = s_phase;
+  int cur = (t->tm_hour * 60 + t->tm_min - s_wake_m + 1440) % 1440;
+  int start = (s_work_start_m - s_wake_m + 1440) % 1440;
+  int l_start = (s_lunch_start_m - s_wake_m + 1440) % 1440;
+  int l_end = (s_lunch_end_m - s_wake_m + 1440) % 1440;
+  int end = (s_work_end_m - s_wake_m + 1440) % 1440;
+  int sleep = (s_sleep_m - s_wake_m + 1440) % 1440;
+
+  int from = 0, to = 1440;
+  if (cur < start)        { s_phase = PHASE_REST;  from = 0;       to = start; }
+  else if (cur < l_start) { s_phase = PHASE_WORK;  from = start;   to = l_start; }
+  else if (cur < l_end)   { s_phase = PHASE_REST;  from = l_start; to = l_end; }
+  else if (cur < end)     { s_phase = PHASE_WORK;  from = l_end;   to = end; }
+  else if (cur < sleep)   { s_phase = PHASE_REST;  from = end;     to = sleep; }
+  else                    { s_phase = PHASE_SLEEP; from = sleep;   to = 1440; }
+
+  s_remaining_sec = (to - cur) * 60 - t->tm_sec;
+  if (s_remaining_sec < 0) s_remaining_sec = 0;
+  s_total_sec = (to - from) * 60;
+  if (s_total_sec < 1) s_total_sec = 1;
+  return s_phase != before;
+}
+
+static void evaluate_timer(struct tm *t, bool vibrate) {
+  bool changed = false;
+  if (s_mode == MODE_POMODORO) {
+    changed = evaluate_pomodoro();
+  } else if (s_mode == MODE_DAY) {
+    changed = evaluate_day(t);
+  }
+  if (changed && vibrate) vibes_long_pulse();
+}
+
+static GColor phase_color(void) {
+  if (s_phase == PHASE_REST) return GColorVividViolet;
+  if (s_phase == PHASE_SLEEP) return GColorBlueMoon;
+  return GColorCyan;
+}
 
 // Point at `angle` (clockwise from 12 o'clock) and distance r from c
 static GPoint polar(GPoint c, int32_t angle, int r) {
@@ -39,6 +134,16 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
   time_t now = time(NULL);
   struct tm *t = localtime(&now);
   const int cur_min = t->tm_min;
+
+  // Ring: `ring_pos` ticks are lit and the tick at ring_pos blinks (none when it is 60)
+  int ring_pos = cur_min;
+  GColor lit_color = GColorCyan;
+  if (s_mode != MODE_TIME) {
+    int elapsed = s_total_sec - s_remaining_sec;
+    if (elapsed < 0) elapsed = 0;
+    ring_pos = elapsed >= s_total_sec ? 60 : elapsed * 60 / s_total_sec;
+    lit_color = phase_color();
+  }
   const int cur_branch = ((t->tm_hour + 1) / 2) % 12;   // 23-01 = 0 (子), 01-03 = 1 (丑) ...
 
   const GColor DIM = GColorMidnightGreen;
@@ -54,15 +159,15 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
     bool major = (m % 5 == 0);
     int r_out = radius - 8;
     int r_in = r_out - (major ? 14 : 7);
-    if (m == cur_min) {
+    if (m == ring_pos) {
       graphics_context_set_stroke_color(ctx, s_blink ? GColorWhite : PINK);
       graphics_context_set_stroke_width(ctx, 3);
       graphics_draw_line(ctx, polar(c, ang, r_in - 2), polar(c, ang, r_out + 2));
       continue;
     }
-    bool lit = m < cur_min;
+    bool lit = m < ring_pos;
     graphics_context_set_stroke_width(ctx, (major || lit) ? 2 : 1);
-    graphics_context_set_stroke_color(ctx, lit ? GColorCyan : DIM);
+    graphics_context_set_stroke_color(ctx, lit ? lit_color : DIM);
     graphics_draw_line(ctx, polar(c, ang, r_in), polar(c, ang, r_out));
   }
 
@@ -118,19 +223,86 @@ static void dial_update_proc(Layer *layer, GContext *ctx) {
   graphics_draw_text(ctx, buf, s_font_date, GRect(0, 143, b.size.w, 28),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 
-  graphics_context_set_text_color(ctx, GColorChromeYellow);
-  graphics_draw_text(ctx, TAGLINE, s_font_tiny, GRect(0, 177, b.size.w, 16),
+  if (s_mode == MODE_TIME) {
+    graphics_context_set_text_color(ctx, GColorChromeYellow);
+    snprintf(buf, sizeof(buf), "%s", TAGLINE);
+  } else {
+    static const char *const LABEL[3] = {"WORK", "REST", "SLEEP"};
+    int h = s_remaining_sec / 3600, m = (s_remaining_sec % 3600) / 60, sec = s_remaining_sec % 60;
+    if (h > 0) {
+      snprintf(buf, sizeof(buf), "%s %dh%02dm", LABEL[s_phase], h, m);
+    } else {
+      snprintf(buf, sizeof(buf), "%s %02d:%02d", LABEL[s_phase], m, sec);
+    }
+    graphics_context_set_text_color(ctx, phase_color());
+  }
+  graphics_draw_text(ctx, buf, s_mode == MODE_TIME ? s_font_tiny : s_font_small,
+                     GRect(0, s_mode == MODE_TIME ? 177 : 174, b.size.w, 18),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 }
 
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   s_blink = !s_blink;
+  evaluate_timer(tick_time, true);
   layer_mark_dirty(s_dial_layer);
 }
 
 static void battery_handler(BatteryChargeState state) {
   s_battery = state.charge_percent;
   s_charging = state.is_charging;
+  layer_mark_dirty(s_dial_layer);
+}
+
+
+// --- settings --------------------------------------------------------------------
+
+static void load_settings(void) {
+  if (persist_exists(MESSAGE_KEY_KEY_MODE))             s_mode = persist_read_int(MESSAGE_KEY_KEY_MODE);
+  if (persist_exists(MESSAGE_KEY_KEY_WORK_SEC))         s_pomo_work_sec = persist_read_int(MESSAGE_KEY_KEY_WORK_SEC);
+  if (persist_exists(MESSAGE_KEY_KEY_REST_SEC))         s_pomo_rest_sec = persist_read_int(MESSAGE_KEY_KEY_REST_SEC);
+  if (persist_exists(MESSAGE_KEY_KEY_TIME_WAKE))        s_wake_m = persist_read_int(MESSAGE_KEY_KEY_TIME_WAKE);
+  if (persist_exists(MESSAGE_KEY_KEY_TIME_START))       s_work_start_m = persist_read_int(MESSAGE_KEY_KEY_TIME_START);
+  if (persist_exists(MESSAGE_KEY_KEY_TIME_LUNCH_START)) s_lunch_start_m = persist_read_int(MESSAGE_KEY_KEY_TIME_LUNCH_START);
+  if (persist_exists(MESSAGE_KEY_KEY_TIME_LUNCH_END))   s_lunch_end_m = persist_read_int(MESSAGE_KEY_KEY_TIME_LUNCH_END);
+  if (persist_exists(MESSAGE_KEY_KEY_TIME_END))         s_work_end_m = persist_read_int(MESSAGE_KEY_KEY_TIME_END);
+  if (persist_exists(MESSAGE_KEY_KEY_TIME_SLEEP))       s_sleep_m = persist_read_int(MESSAGE_KEY_KEY_TIME_SLEEP);
+  if (s_mode < MODE_TIME || s_mode > MODE_DAY) s_mode = MODE_TIME;
+  if (s_pomo_work_sec < 60) s_pomo_work_sec = 25 * 60;
+  if (s_pomo_rest_sec < 60) s_pomo_rest_sec = 5 * 60;
+}
+
+static void save_settings(void) {
+  persist_write_int(MESSAGE_KEY_KEY_MODE, s_mode);
+  persist_write_int(MESSAGE_KEY_KEY_WORK_SEC, s_pomo_work_sec);
+  persist_write_int(MESSAGE_KEY_KEY_REST_SEC, s_pomo_rest_sec);
+  persist_write_int(MESSAGE_KEY_KEY_TIME_WAKE, s_wake_m);
+  persist_write_int(MESSAGE_KEY_KEY_TIME_START, s_work_start_m);
+  persist_write_int(MESSAGE_KEY_KEY_TIME_LUNCH_START, s_lunch_start_m);
+  persist_write_int(MESSAGE_KEY_KEY_TIME_LUNCH_END, s_lunch_end_m);
+  persist_write_int(MESSAGE_KEY_KEY_TIME_END, s_work_end_m);
+  persist_write_int(MESSAGE_KEY_KEY_TIME_SLEEP, s_sleep_m);
+}
+
+static void inbox_received(DictionaryIterator *iter, void *context) {
+  Tuple *t;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_MODE)))             s_mode = t->value->int32;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_WORK_SEC)))         s_pomo_work_sec = t->value->int32;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_REST_SEC)))         s_pomo_rest_sec = t->value->int32;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_TIME_WAKE)))        s_wake_m = t->value->int32;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_TIME_START)))       s_work_start_m = t->value->int32;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_TIME_LUNCH_START))) s_lunch_start_m = t->value->int32;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_TIME_LUNCH_END)))   s_lunch_end_m = t->value->int32;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_TIME_END)))         s_work_end_m = t->value->int32;
+  if ((t = dict_find(iter, MESSAGE_KEY_KEY_TIME_SLEEP)))       s_sleep_m = t->value->int32;
+  if (s_mode < MODE_TIME || s_mode > MODE_DAY) s_mode = MODE_TIME;
+  if (s_pomo_work_sec < 60) s_pomo_work_sec = 25 * 60;
+  if (s_pomo_rest_sec < 60) s_pomo_rest_sec = 5 * 60;
+  save_settings();
+
+  // A new setting restarts the timer
+  time_t now = time(NULL);
+  if (s_mode == MODE_POMODORO) restart_pomodoro();
+  evaluate_timer(localtime(&now), false);
   layer_mark_dirty(s_dial_layer);
 }
 
@@ -164,6 +336,13 @@ static void init(void) {
     .unload = window_unload,
   });
   window_stack_push(s_window, true);
+
+  load_settings();
+  time_t now = time(NULL);
+  if (s_mode == MODE_POMODORO) restart_pomodoro();
+  evaluate_timer(localtime(&now), false);
+  app_message_register_inbox_received(inbox_received);
+  app_message_open(256, 64);
 
   BatteryChargeState bs = battery_state_service_peek();
   s_battery = bs.charge_percent;

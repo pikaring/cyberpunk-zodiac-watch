@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyberpunk Zodiac 設定</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #05080c; color: #cfe; margin: 0; padding: 16px; }
+  h1 { font-size: 18px; text-align: center; color: #0ff; letter-spacing: 1px; margin: 4px 0 16px; }
+  .card { background: #0b1218; border: 1px solid #0a4a4a; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  label { display: block; font-size: 13px; color: #6cc; margin: 10px 0 4px; }
+  select, input { width: 100%; box-sizing: border-box; padding: 10px; font-size: 16px; background: #05080c; color: #fff; border: 1px solid #0a6a6a; border-radius: 6px; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  p.note { font-size: 12px; color: #7aa; margin: 8px 0 0; }
+  button { width: 100%; padding: 14px; font-size: 17px; font-weight: bold; color: #000; background: #f0a; border: none; border-radius: 8px; margin-top: 4px; }
+  button:active { background: #c08; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>CYBERPUNK ZODIAC</h1>
+
+<div class="card">
+  <label for="mode">外周に出すもの</label>
+  <select id="mode">
+    <option value="0">時間（1時間の分の進み）</option>
+    <option value="1">ポモドーロタイマー</option>
+    <option value="2">1日のタイムライン</option>
+  </select>
+  <p class="note">タイマーのときは、下の中央に残り時間を出します。</p>
+</div>
+
+<div class="card hidden" id="sec1">
+  <div class="row">
+    <div><label for="work">作業（分）</label><input type="number" id="work" min="1" max="180" value="25"></div>
+    <div><label for="rest">休憩（分）</label><input type="number" id="rest" min="1" max="60" value="5"></div>
+  </div>
+  <p class="note">設定を保存した時刻から、作業と休憩を繰り返します。</p>
+</div>
+
+<div class="card hidden" id="sec2">
+  <div class="row">
+    <div><label for="wake">起床</label><input type="time" id="wake" value="06:00"></div>
+    <div><label for="start">始業</label><input type="time" id="start" value="08:45"></div>
+  </div>
+  <div class="row">
+    <div><label for="lunch_start">昼休み開始</label><input type="time" id="lunch_start" value="12:00"></div>
+    <div><label for="lunch_end">昼休み終了</label><input type="time" id="lunch_end" value="13:00"></div>
+  </div>
+  <div class="row">
+    <div><label for="end">終業</label><input type="time" id="end" value="17:15"></div>
+    <div><label for="sleep">就寝</label><input type="time" id="sleep" value="23:30"></div>
+  </div>
+  <p class="note">外周は、いまの区間（作業、休憩、睡眠）の進み具合を表します。</p>
+</div>
+
+<button id="save">保存</button>
+
+<script>
+  var params = {};
+  location.search.replace(/^\?/, '').split('&').forEach(function(kv) {
+    if (!kv) return;
+    var p = kv.split('=');
+    params[p[0]] = decodeURIComponent(p[1] || '');
+  });
+
+  function toTime(min) {
+    min = parseInt(min, 10);
+    if (isNaN(min)) return null;
+    return ('0' + Math.floor(min / 60)).slice(-2) + ':' + ('0' + (min % 60)).slice(-2);
+  }
+  function toMin(v) {
+    var p = v.split(':');
+    return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+  }
+  function $(id) { return document.getElementById(id); }
+
+  // Fill the form with the stored settings
+  if (params.mode) $('mode').value = params.mode;
+  if (params.work_sec) $('work').value = Math.round(params.work_sec / 60);
+  if (params.rest_sec) $('rest').value = Math.round(params.rest_sec / 60);
+  ['wake', 'start', 'lunch_start', 'lunch_end', 'end', 'sleep'].forEach(function(k) {
+    var t = toTime(params[k]);
+    if (t) $(k).value = t;
+  });
+
+  function toggle() {
+    var m = $('mode').value;
+    $('sec1').className = 'card' + (m === '1' ? '' : ' hidden');
+    $('sec2').className = 'card' + (m === '2' ? '' : ' hidden');
+  }
+  $('mode').addEventListener('change', toggle);
+  toggle();
+
+  $('save').addEventListener('click', function() {
+    var cfg = {
+      mode: parseInt($('mode').value, 10),
+      work_sec: Math.max(1, parseInt($('work').value, 10) || 25) * 60,
+      rest_sec: Math.max(1, parseInt($('rest').value, 10) || 5) * 60,
+      wake: toMin($('wake').value),
+      start: toMin($('start').value),
+      lunch_start: toMin($('lunch_start').value),
+      lunch_end: toMin($('lunch_end').value),
+      end: toMin($('end').value),
+      sleep: toMin($('sleep').value)
+    };
+    // The Pebble app passes return_to when it opens the page; use it if present
+    var base = params.return_to || 'pebblejs://close#';
+    location.href = base + encodeURIComponent(JSON.stringify(cfg));
+  });
+</script>
+</body>
+</html>
